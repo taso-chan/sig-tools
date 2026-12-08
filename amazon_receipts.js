@@ -122,10 +122,7 @@
     const orders = new Map();
     const add = (m) => { let added = 0, older = 0; for (const [id, d] of m) { if (!orders.has(id)) { orders.set(id, d); added++; if (d && d < from) older++; } else if (!orders.get(id) && d) orders.set(id, d); } return { added, older }; };
 
-    // いま開いている画面の分
-    const live = parseList(document);
-    add(live);
-    diag.push('いまの画面: 注文番号' + live.size + '件');
+    // いま開いている画面からは拾わない（注文ではない同じ形の番号が混ざるため。2026-12-08 356-… を誤って拾った）
 
     // 注文履歴を1ページずつ開いて読む
     const years = [...new Set([from.slice(0, 4), String(new Date().getFullYear())])];
