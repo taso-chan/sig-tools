@@ -129,6 +129,7 @@
 
     // 注文履歴を1ページずつ開いて読む
     const years = [...new Set([from.slice(0, 4), String(new Date().getFullYear())])];
+    const seenPages = new Set();   // 注文履歴のページで見た番号（いまの画面の分とは別に数える）
     for (const y of years) {
       for (let i = 0, page = 0; page < 30; i += 10, page++) {
         st('注文履歴を読んでいます… ' + y + '年 ' + (page + 1) + 'ページ目');
@@ -139,9 +140,12 @@
         let got = new Map();
         if (r.d && r.d.body) { await sleep(500); got = parseList(r.d); }
         r.f.remove();
-        const { added, older } = add(got);
+        const { added } = add(got);
+        let fresh = 0, older = 0;
+        for (const [id, d] of got) { if (!seenPages.has(id)) { seenPages.add(id); fresh++; } if (d && d < from) older++; }
         diag.push(y + '年' + (page + 1) + 'p: ' + r.url + ' 「' + r.title + '」 注文番号' + got.size + '件（新' + added + '）');
-        if (!added || older) break;
+        // 注文が無いページ・前のページと同じ中身・開始日より前の注文が出たら終わり
+        if (!got.size || !fresh || older) break;
       }
     }
 
@@ -189,6 +193,7 @@
     if (older.length) h += '<div style="color:#888">開始日より前なので除外: ' + older.length + '件</div>';
     if (failed.length) {
       h += '<div style="color:#c00;margin-top:6px"><b>領収書が読めなかった注文: ' + failed.length + '件</b>（下の灰色の枠をそのまま送ってください）</div>'
+        + '<div>手で開く: ' + failed.map(r => '<a target="_blank" href="/gp/css/summary/print.html?orderID=' + encodeURIComponent(r.id) + '">' + esc(r.id) + '</a>').join('　') + '</div>'
         + '<pre style="white-space:pre-wrap;background:#f5f5f5;padding:6px;font-size:11px;max-height:240px;overflow:auto">'
         + esc(failed.slice(0, 2).map(r => r.id + '\n  ' + r.why.join('\n  ')).join('\n') + '\n他: ' + failed.slice(2).map(r => r.id).join(', ') + '\n' + diag.join('\n')) + '</pre>';
     }
