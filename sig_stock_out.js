@@ -150,12 +150,13 @@
     return getDoc('/admin/category-stocks/' + cat + '?location_id=' + LOCATION_ID + '&keyword=' + encodeURIComponent(name)).then(function (d) {
       var hit = [];
       d.querySelectorAll('main table tbody tr').forEach(function (tr) {
-        if (!tr.querySelector('[data-stock-reduce-open]') || norm(tr.children[2] && tr.children[2].textContent) !== norm(name)) return;
+        // 2026-12-09 サイト更新：行の「追加」「削減」ボタンが「在庫調整」プルダウン（data-stock-action-select）に変わった
+        if (!tr.querySelector('[data-stock-action-select],[data-stock-reduce-open]') || norm(tr.children[2] && tr.children[2].textContent) !== norm(name)) return;
         hit.push(tr);
       });
       if (hit.length !== 1) throw new Error(hit.length ? '同じ名前の商品が' + hit.length + '件あり、特定できません' : 'カテゴリ在庫画面で商品が見つかりません');
       var tr = hit[0];
-      var b = tr.querySelector('[data-stock-reduce-open]');
+      var b = tr.querySelector('[data-stock-action-select]') || tr.querySelector('[data-stock-reduce-open]');
       var stock = num(b.getAttribute('data-expected-before-stock'));
       if (stock == null) throw new Error('在庫数が読めません');
       var reduce = d.querySelector('form[action$="/adjustments/reduce"]'), add = d.querySelector('form[action$="/adjustments/add"]');
