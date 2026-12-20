@@ -30,7 +30,7 @@ mark{background:#ffe680;padding:0}
 .empty{color:#888;text-align:center;padding:30px}
 </style></head><body>
 <header>
-<h1>トレカ JAN 検索<small>2026-12-20 時点・JAN をタップでコピー</small></h1>
+<h1>トレカ JAN 検索<small><span id="upd">2026-12-20</span> 時点・JAN をタップでコピー</small></h1>
 <input id="q" type="search" placeholder="商品名・JAN（一部でOK）　例：ニンジャ / OP-13 / 呪術 / 4521329" autofocus>
 <div class="cats" id="cats"></div>
 <div id="count"></div>
@@ -401,16 +401,22 @@ UNION ARENA	プレイマット&APカードセット To LOVEる-とらぶる- シ
 ポケモンカード絶版パック	PCG 第3弾 ロケット団の逆襲		4521329036281
 </script>
 <script>
-const rows=document.getElementById('data').textContent.trim().split('\n').map(l=>{const c=l.split('\t');return{cat:c[0],name:c[1],box:c[2]||'',pack:c[3]||'',note:c[4]||''}});
+let rows=document.getElementById('data').textContent.trim().split('\n').map(l=>{const c=l.split('\t');return{cat:c[0],name:c[1],box:c[2]||'',pack:c[3]||'',note:c[4]||''}});
 // 検索用の正規化：全角→半角、ひらがな→カタカナ、小文字、記号・空白を除く
 const norm=s=>s.normalize('NFKC').replace(/[\u3041-\u3096]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).toLowerCase().replace(/[\s\-‐－・:：!！?？'’"「」『』【】\[\]()（）〈〉.,、。&＆×~〜]/g,'');
 // よく使う略し方（商品名に含まれる言葉 → 略し方）
 const ALIAS={'Re:ゼロ':'リゼロ','ストームエメラルダ':'ストエメ','メガシンフォニア':'メガシン','メガブレイブ':'メガブレ','メガドリーム':'メガドリ','テラスタルフェス':'テラフェス','シャイニートレジャー':'シャイトレ シャイニー','シャイニースターV':'シャイスタ シャイニー','バトルパートナーズ':'バトパ','ブラックボルト':'ブラボル','ホワイトフレア':'ホワフレ','超電ブレイカー':'超電 ちょうでん','ロケット団の栄光':'ロケット','VSTARユニバース':'ブイスターユニバース Vユニ','VMAXクライマックス':'ブイマックスクライマックス Vクラ','イーブイヒーローズ':'イブヒロ','25thアニバーサリー':'25th','ポケモンカード151':'151','GXウルトラシャイニー':'ウルシャイ','タッグオールスターズ':'タグオル GXタッグ','僕のヒーローアカデミア':'ヒロアカ','転生したらスライムだった件':'転スラ','HUNTER×HUNTER':'ハンター ハンタ','勝利の女神：NIKKE':'ニケ','魔法少女まどか':'まどマギ','ヱヴァンゲリヲン':'エヴァ エヴァンゲリオン','【推しの子】':'推しの子','ぼっち・ざ・ろっく':'ぼざろ','SPY×FAMILY':'スパイファミリー','ソードアート・オンライン':'SAO','鋼の錬金術師':'ハガレン','東京喰種':'東京グール','君のことが大大大大大好きな100人の彼女':'100カノ','俺だけレベルアップな件':'俺レベ','陰の実力者になりたくて':'陰実','無職転生':'無職','2.5次元の誘惑':'にごりり','To LOVEる':'とらぶる','コードギアス':'ギアス','天元突破グレンラガン':'グレンラガン','シュタインズ・ゲート':'シュタゲ','ウマ娘':'うまむすめ','葬送のフリーレン':'フリーレン','THE BEST':'ベスト','Heroines Edition':'ヒロインズ','EGGHEAD CRISIS':'エッグヘッド','Anime 25th':'アニメ25th','メモリアルコレクション':'メモコレ','ドラゴンボール':'DB','デュエル・マスターズ':'デュエマ','遊戯王':'遊戯王 ゆうぎおう','UNION ARENA':'ユニアリ ユニオンアリーナ','ヴァイスシュヴァルツ':'ヴァイス','ワンピース':'ワンピ ONE PIECE','ポケモンカード':'ポケカ'};
-rows.forEach(r=>{let extra='';const full=r.cat+' '+r.name;for(const k in ALIAS)if(full.includes(k))extra+=' '+ALIAS[k];r.key=norm(r.cat+r.name+r.note+extra)+' '+r.box+' '+r.pack});
-const catNames=['すべて',...new Set(rows.map(r=>r.cat.replace(/（.*）/,'')))];
+const addKeys=list=>list.forEach(r=>{r.note=r.note||'';r.box=r.box||'';r.pack=r.pack||'';let extra='';const full=r.cat+' '+r.name;for(const k in ALIAS)if(full.includes(k))extra+=' '+ALIAS[k];r.key=norm(r.cat+r.name+r.note+extra)+' '+r.box+' '+r.pack});
+addKeys(rows);
 let cat='すべて';
 const catsEl=document.getElementById('cats');
-catNames.forEach(n=>{const b=document.createElement('button');b.textContent=n;if(n===cat)b.className='on';b.onclick=()=>{cat=n;[...catsEl.children].forEach(x=>x.className=x===b?'on':'');render()};catsEl.appendChild(b)});
+function drawCats(){
+ const catNames=['すべて',...new Set(rows.map(r=>r.cat.replace(/（.*）/,'')))];
+ if(!catNames.includes(cat))cat='すべて';
+ catsEl.innerHTML='';
+ catNames.forEach(n=>{const b=document.createElement('button');b.textContent=n;if(n===cat)b.className='on';b.onclick=()=>{cat=n;[...catsEl.children].forEach(x=>x.className=x===b?'on':'');render()};catsEl.appendChild(b)});
+}
+drawCats();
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function hl(text,words){let t=esc(text);words.forEach(w=>{if(!w)return;const i=t.toLowerCase().indexOf(w.toLowerCase());if(i>=0)t=t.slice(0,i)+'<mark>'+t.slice(i,i+w.length)+'</mark>'+t.slice(i+w.length)});return t}
 function render(){
@@ -431,6 +437,12 @@ document.getElementById('list').addEventListener('click',e=>{const d=e.target.cl
  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(v).then(done,()=>fallback(v,done));else fallback(v,done)});
 function fallback(v,done){const a=document.createElement('textarea');a.value=v;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()}
 render();
+// 最新の一覧（毎週自動で更新される tcg_jan.json）を読み込む。読めなければページに入っている一覧のまま
+fetch('tcg_jan.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+ if(!d||!Array.isArray(d.rows)||d.rows.length<50)return;
+ rows=d.rows;addKeys(rows);drawCats();render();
+ if(d.updated)document.getElementById('upd').textContent=d.updated;
+}).catch(()=>{});
 addEventListener("claude:export",e=>e.detail.setRows("#list",rows.map(r=>({"区分":r.cat,"商品名":r.name,"BOX JAN":r.box,"パック JAN":r.pack,"備考":r.note}))));
 </script>
 </body></html>
