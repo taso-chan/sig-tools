@@ -17,13 +17,8 @@ function buildTcgRows(values) {
   ];
   function clean(s) { return String(s == null ? '' : s).replace(/[\s\u3000]+/g, ' ').trim(); }
   function digits(s) { return clean(s).replace(/\s/g, ''); }
-  // EAN-13 のチェック数字が合うか
-  function eanOk(j) {
-    if (!/^\d{13}$/.test(j)) return false;
-    var s = 0;
-    for (var i = 0; i < 12; i++) s += (+j[i]) * (i % 2 ? 3 : 1);
-    return (10 - s % 10) % 10 === +j[12];
-  }
+  // 13 桁の数字か（チェック数字は見ない：元表にチェック数字が合わない本物の商品もあるため）
+  function eanOk(j) { return /^\d{13}$/.test(j); }
   // 社内用の番号を外す（4500000000xxx・4900000000xxx・4582700000xxx など）
   function realJan(j) {
     j = digits(j);
@@ -41,8 +36,8 @@ function buildTcgRows(values) {
     if (!name) continue;
     var colI = clean(row[1]);
     var boxRaw = digits(row[9]), packRaw = digits(row[10]);
-    // 見出し行：JAN が無く、I 列が値段や「-」でない
-    if (!boxRaw && !packRaw && !/^(¥|-)/.test(colI)) {
+    // 見出し行：JAN（数字）が無く、I 列が値段や「-」でない（見出しの BOX/パック 列には「BOX」「パック」と文字が入る）
+    if (!/\d{6,}/.test(boxRaw) && !/\d{6,}/.test(packRaw) && !/^(¥|-)/.test(colI)) {
       var found = null;
       for (var k = 0; k < SECTION_NAMES.length; k++) if (SECTION_NAMES[k][0].test(name)) { found = SECTION_NAMES[k][1]; break; }
       if (found) { section = found; skip = false; pokeSets = false; continue; }
