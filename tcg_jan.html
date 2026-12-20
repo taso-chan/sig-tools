@@ -437,12 +437,15 @@ document.getElementById('list').addEventListener('click',e=>{const d=e.target.cl
  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(v).then(done,()=>fallback(v,done));else fallback(v,done)});
 function fallback(v,done){const a=document.createElement('textarea');a.value=v;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()}
 render();
-// 最新の一覧（毎週自動で更新される tcg_jan.json）を読み込む。読めなければページに入っている一覧のまま
-fetch('tcg_jan.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
- if(!d||!Array.isArray(d.rows)||d.rows.length<50)return;
+// 最新の一覧を読み込む：まず改Line部隊の表から直接（Apps Script「トレカJAN自動更新」、1 時間キャッシュ）、
+// だめなら GitHub の tcg_jan.json、それもだめならページに入っている一覧のまま
+const LIVE='https://script.google.com/macros/s/AKfycby-435LVo2yQWjqC7OO4hyZN0xOVlw-DX37SNSQD5C_yKklX__TarPtsoqKOF84vXAg/exec';
+const getJson=u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>d&&Array.isArray(d.rows)&&d.rows.length>=200?d:null).catch(()=>null);
+getJson(LIVE).then(d=>d||getJson('tcg_jan.json?t='+Date.now())).then(d=>{
+ if(!d)return;
  rows=d.rows;addKeys(rows);drawCats();render();
  if(d.updated)document.getElementById('upd').textContent=d.updated;
-}).catch(()=>{});
+});
 addEventListener("claude:export",e=>e.detail.setRows("#list",rows.map(r=>({"区分":r.cat,"商品名":r.name,"BOX JAN":r.box,"パック JAN":r.pack,"備考":r.note}))));
 </script>
 </body></html>
